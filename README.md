@@ -422,6 +422,23 @@ Preferable alternative once the user is logged in: let the *phone's* Claude Code
 - Termux's own display is the source of truth for progress; `tee` logs lag behind.
 - Screenshots of the phone: take them to a temp folder, delete them afterwards.
 
+## Building an Android app on the phone, no Gradle (verified, 33 KB APK in ~20 s)
+- Debian packages `aapt`, `aapt2`, `zipalign`, `apksigner`, `openjdk` are enough; the only missing pieces are `android.jar` and `d8`.
+  Get them once (about 120 MB, use Wi-Fi) from `dl.google.com/android/repository/`: `platform-34-ext7_r02.zip` (android.jar) and
+  `build-tools_r34-linux.zip` (`lib/d8.jar`, a plain jar, runs on the Debian JDK). Pipeline: `aapt2 compile/link --java` -> `javac` ->
+  `java -cp d8.jar com.android.tools.r8.D8` -> `aapt add base.apk classes.dex` (there is no `zip`) -> `zipalign` -> `apksigner`.
+- **d8 8.2 crashes with `NullPointerException: String.length()` on any non-static inner or anonymous class** (javac 21 writes a
+  `MethodParameters` entry with a null name for the outer-instance parameter). Use static nested classes with an explicit outer
+  argument, lambdas or method references, and compile with `javac --release 8`.
+- Android 14: `pm install` cannot read `/sdcard`; copy the APK to `/data/local/tmp` first. Receiving another app's broadcasts needs
+  `registerReceiver(..., Context.RECEIVER_EXPORTED)` inside a foreground service of type `specialUse` (allowed from BOOT_COMPLETED).
+- Debug-keystore signatures differ per machine: an app cannot be updated in place across keystores, keep the keystore outside the repo.
+
+## Using the user's Termux `gh` login from the Debian side (only when the user allows it)
+`GH_CONFIG_DIR=/data/data/com.termux/files/home/.config/gh gh ...` works from proot. For pushes use
+`git -c credential.helper='!gh auth git-credential' push https://github.com/<user>/<repo>.git`; the token is never printed or copied.
+Ask first; the user must say they are happy for Claude to use the login.
+
 ## Launcher + battery (done, verified)
 - `cc` command in Termux's `~/.bashrc` (works: `cc --version` printed 2.1.318):
   ```
