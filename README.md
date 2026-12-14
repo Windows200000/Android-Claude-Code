@@ -27,6 +27,7 @@ Each option must say up front whether it needs the user's hands, so the answer i
 | 5 | Dev tools in the Linux? | **Minimal (recommended)**: git, curl, ripgrep only; Claude installs Node/Python/gcc later when a project needs it. / Add Node + Python now (~300 MB). Never default to build-essential/npm: it is slow and huge. |
 | 6 | Battery | **Exempt only Termux from battery optimization (recommended, reversible)** / skip. Never apply the global phantom-process fix unless sessions actually get killed (see **HARD LIMIT: … 32 child processes**). |
 | 7 | Storage tight? | Offer to strip docs/locale/man/python after install (~70-110 MB) |
+| 8 | Decision store (optional)? | **Skip (default)** / **Install the "Claude Dementia Cure" decision store**: Claude keeps your lasting preferences and rules in one Markdown file and reloads them every session. Needs nothing from the user's hands. All instructions live in https://github.com/Windows200000/claude-dementia-cure (see its `GUIDE.md`, section *Claude Code*); follow them there, nothing is duplicated in this guide. Do it after Claude Code is installed and logged in. |
 
 **Shizuku** (explain in one sentence when offering): gives Termux commands the power of `adb shell` (silent app
 install, `pm grant`, settings, reading other apps' data folders) without a PC. Costs: needs the Shizuku app (F-Droid);
@@ -36,7 +37,7 @@ install, `pm grant`, settings, reading other apps' data folders) without a PC. C
 **3. Be transparent about everything that gets installed** (show this list before starting):
 - Phone: F-Droid app (if chosen), **Termux**, optionally Termux:API, Termux:GUI, Termux:Boot, Shizuku.
 - Inside Termux: `proot-distro`, a **Debian** container (~350 MB base; ~700 MB total with Claude Code, which alone is ~320 MB), `termux-api`/`termux-gui-package` if chosen, `rish` if Shizuku.
-- Inside Debian: curl, git, ripgrep, ca-certificates, **Claude Code** (official native installer).
+- Inside Debian: curl, git, ripgrep, ca-certificates, **Claude Code** (official native installer). Optionally the decision store from `claude-dementia-cure` (files under `~/.claude/`, a SessionStart hook; see Q8).
 - PC (only for the assisted path): Google's **Android CLI** (+ `android init`), **platform-tools/adb** via `android sdk install platform-tools`.
 
 **4. Interaction rules so the user is never stuck waiting on you:**
