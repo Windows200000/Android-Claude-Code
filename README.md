@@ -82,6 +82,16 @@ Rules for Claude:
   `adbsh 'settings put global settings_enable_monitor_phantom_procs false'` (Android 12L+, survives a reboot; this is also the
   "Disable child process restrictions" switch in Developer options on some phones). Undo: `device_config delete activity_manager
   max_phantom_processes` / `settings put global settings_enable_monitor_phantom_procs true`.
+  - **Applied and verified on Android 17 (SDK 37, Galaxy S24 Ultra):** before, both read `null` (unset = the 32 cap is enforced); after the
+    two `put` commands, `device_config get activity_manager max_phantom_processes` printed `2147483647` and the setting printed `false`.
+    Write what you changed, the previous value and the undo command into a log file next to the other phone-setting changes.
+  - **Gotcha: Claude Code's auto-mode permission check blocks these two commands** ("destructive or unwanted action" on a system setting),
+    and Claude must not retry them another way. Ways forward: the user runs it once themselves with `! adbsh '...'` in the prompt, or
+    switches to bypass-permissions mode / adds a Bash permission rule, then Claude applies, reads the values back and logs it.
+- **Heavy tools count too, one at a time.** `yt-dlp` with the QuickJS challenge solver spawns one or two `qjs` processes (about 230 MB
+  each) next to `ffmpeg`/`ffprobe`; running that next to a worker pool pushed the count to 33-36 and killed the session (killwatch
+  report, memory was fine). Run one such job at a time, keep pools at 2, and make long loops check the process count before starting
+  each item: `sum(1 for d in os.listdir("/proc") if d.isdigit())`, wait while it is above about 22-26.
 - **Find out what killed a session: `bin/killwatch.py`** (stdlib Python flight recorder). `killwatch.py start` at the start of a session
   (detached, one instance) samples memory, process counts per group and load every 2 s into `/sdcard/Download/killwatch/` (fsync'd,
   so it survives the kill); with adb connected it also follows Android's log for lmkd / phantom / am_kill lines.
