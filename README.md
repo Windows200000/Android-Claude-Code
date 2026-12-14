@@ -608,6 +608,13 @@ about 20 MB or more runs through the gate, in the background, and must be resuma
   (fires whenever cellular merely exists); `/proc/net` and `/sys/class/net` (blocked in proot). Test hook: write WIFI or MOBILE to
   `/data/data/com.termux/files/home/.netcheck_force` (delete afterwards).
 - Limit: another phone's hotspot also looks like WIFI. Paths in the scripts are the Termux home, because `~` differs between Termux and the proot.
+- `wifirun` hardening (found when a long job was killed by a one-off glitch): a single odd reading must not kill a job. MOBILE has to be
+  seen twice 0.5 s apart; UNKNOWN (no route during a network handover or a session restart) is tolerated for 20 s (`UNKNOWN_GRACE`). Inside
+  proot `p.wait()` can raise `OSError: [Errno 38] Function not implemented` after a kill, so the stop path polls and never raises.
+- **yt-dlp breaks when YouTube changes its player, and the fix is simply updating it.** Symptoms: `Requested format is not available`,
+  `Only images are available for download`, and `Error solving ... challenge requests using "quickjs" provider: ... TypeError: not a function`
+  while everything worked days before. `curl -sL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o yt-dlp` (about 3 MB, keep
+  the old copy as a backup) fixed it (2026.10.26 -> 2026.12.12) with the same QuickJS runtime. Check the version first when downloads start failing.
 
 ## Where things live (found while setting this up)
 - Termux home = `/data/data/com.termux/files/home` (seen from the proot at that same path); the proot's `/root` is separate.
