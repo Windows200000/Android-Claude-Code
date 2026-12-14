@@ -96,6 +96,10 @@ Rules for Claude:
   (detached, one instance) samples memory, process counts per group and load every 2 s into `/sdcard/Download/killwatch/` (fsync'd,
   so it survives the kill); with adb connected it also follows Android's log for lmkd / phantom / am_kill lines.
   After a death, `killwatch.py report` prints the last samples, the kill lines and a verdict (low memory vs. too many processes).
+  **Fixed leak (verified):** the first version started a new `adb logcat` follower every few minutes without killing the old one (an undecodable
+  byte in the log raised inside the read loop, and the retry loop then spawned another), so the recorder slowly used up the 32-process cap itself
+  (15 followers after about 40 minutes). Now `errors='replace'` on the pipe and a `finally` that kills the follower. If you ever see many
+  `adb logcat` processes (`ps -eo comm,args | awk '$1=="adb" && /logcat/'`), update `bin/killwatch.py` and restart it.
 
 ## Big file transfers over flaky USB: pull in verified pieces (a plain `adb pull` of 17 GB died at 32%)
 `adb pull` aborts when adb drops (observed every ~0.6-2 GB on this setup, USB/driver flakiness, no phone lock involved), so a

@@ -119,12 +119,21 @@ def follow_log():
     while True:
         if not adb_dev: adb_connect()
         if adb_dev:
+            p = None
             try:
+                # errors='replace': one undecodable byte in the log used to raise here, and the loop then started a NEW logcat
+                # while the old one kept running (a leak of one adb process every few minutes, counted by Android's 32-process cap)
                 p = subprocess.Popen(['adb', '-s', adb_dev, 'logcat', '-b', 'main', '-b', 'system', '-b', 'events', '-v', 'epoch', '-T', '1'],
-                                     stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=dict(os.environ, TMPDIR='/tmp'))
+                                     stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, errors='replace', env=dict(os.environ, TMPDIR='/tmp'))
                 for line in p.stdout:
                     if KILL_RE.search(line) and 'killwatch' not in line: append(EVENTS, f'{now()} {line.strip()[:400]}')
             except Exception: pass
+            finally:
+                if p is not None:                      # never leave a follower behind
+                    try: p.kill()
+                    except Exception: pass
+                    try: p.wait(timeout=5)
+                    except Exception: pass
             globals()['adb_dev'] = None
         time.sleep(15 if adb_dev else 60)        # an unanswered port scan is expensive: try once a minute
 
